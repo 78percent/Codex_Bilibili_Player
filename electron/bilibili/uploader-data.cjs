@@ -47,12 +47,12 @@ function displayCount(value) {
   return count(value) ?? 0;
 }
 function summary(row = {}) {
-  return { mid: optionalId(row.mid), name: String(row.name ?? row.uname ?? ''), avatar: imageUrl(row.face ?? row.avatar), sign: String(row.sign || '') };
+  return { mid: optionalId(row.mid), name: String(row.name ?? row.uname ?? ''), avatar: imageUrl(row.face) || imageUrl(row.avatar), sign: String(row.sign || '') };
 }
 function video(row = {}) {
   if (!/^BV[0-9A-Za-z]{10}$/.test(row.bvid || '')) return null;
   return {
-    bvid: row.bvid, title: String(row.title || ''), cover: imageUrl(row.pic ?? row.cover),
+    bvid: row.bvid, title: String(row.title || ''), cover: imageUrl(row.pic) || imageUrl(row.cover),
     author: String(row.owner?.name ?? row.author ?? ''), authorId: optionalId(row.owner?.mid ?? row.mid),
     duration: duration(row.duration ?? row.length ?? row.duration_text),
     views: displayCount(row.stat?.view ?? row.play ?? row.stat?.play),

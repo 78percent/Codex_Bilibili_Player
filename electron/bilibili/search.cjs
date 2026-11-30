@@ -49,7 +49,7 @@ function createSearch(client) {
       const data = await client.request('s.search.bilibili.com', '/main/suggest', {
         term, main_ver: 'v1', highlight: '', func: 'suggest', suggest_type: 'accurate',
         sub_type: 'tag', tag_num: count, userid: 0,
-      }, undefined, 'result');
+      }, undefined, 'result', [3]);
       if (!Array.isArray(data?.tag)) return [];
       return [...new Set(data.tag.map(item => plainText(item.value || item.name)).filter(Boolean))].slice(0, count);
     },

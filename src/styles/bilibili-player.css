@@ -10,7 +10,9 @@
 .bili-video-host, .bili-video-element { width: 100%; height: 100%; }
 .bili-video-element { display: block; object-fit: contain; background: #111; }
 .bili-video-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 12px; }
-.bili-video-overlay > img { position: absolute; width: 100%; height: 100%; object-fit: cover; opacity: .35; pointer-events: none; }
+.bili-poster { position: absolute; inset: 0; pointer-events: none; }
+.bili-poster > img { width: 100%; height: 100%; object-fit: contain; }
+.bili-stage.inactive .bili-poster { opacity: .35; }
 .bili-video-overlay > span { z-index: 1; }
 .bili-play-button { display: grid; place-items: center; width: 52px; height: 52px; border: 1px solid #ffffff35; border-radius: 50%; background: #1119; color: #fff; z-index: 1; }
 .bili-play-button:hover { background: #222c; }

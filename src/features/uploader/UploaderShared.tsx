@@ -1,3 +1,4 @@
+import { BiliImage } from '../../components/BiliImage';
 import { Icon } from '../../components/ui/Icon';
 import { IconButton } from '../../components/ui/Button';
 import { VideoResultCard } from '../video-search/VideoResultCard';
@@ -17,7 +18,7 @@ export function count(value: number | null) {
 export function Avatar({ src, name, small = false }: { src: string; name: string; small?: boolean }) {
   return <span className={`uploader-avatar ${small ? 'is-small' : ''}`}>
     <span aria-hidden="true">{name.slice(0, 1)}</span>
-    {src && <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.style.display = 'none'; }} />}
+    {src && <BiliImage kind="avatar" src={src} />}
   </span>;
 }
 export function UploaderFeedback({ loading, error, retry, onLogin, onOfficial }: {

@@ -1,3 +1,4 @@
+import { BiliImage } from '../../components/BiliImage';
 import { Icon } from '../../components/ui/Icon';
 import type { SearchOptions, SearchVideo } from './types';
 
@@ -22,7 +23,7 @@ export function VideoResultCard({ video, busy, disabled, onPlay, onAuthor, order
   return <article className={`video-result-card ${busy ? 'is-picking' : ''}`}>
     <button className="video-result-main" onClick={onPlay} disabled={disabled} aria-label={`播放 ${video.title}，${video.author}`} data-browser-focus={`video-${video.bvid}`}>
     <span className="video-result-cover">
-      {video.cover && <img src={video.cover} alt="" loading="lazy" referrerPolicy="no-referrer" onError={e => { e.currentTarget.style.visibility = 'hidden'; }} />}
+      {video.cover && <BiliImage kind="cover" src={video.cover} />}
       <span className="video-result-play"><Icon name={busy ? 'LoaderCircle' : 'Play'} size={24} /></span>
       <span className="video-result-views"><Icon name="Play" size={12} />{views(video.views)}</span>
       <span className="video-result-duration">{stamp(video.duration)}</span>

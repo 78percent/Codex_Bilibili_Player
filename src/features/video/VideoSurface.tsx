@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useVideo, type Placement } from './VideoProvider';
 import { useAccount } from '../account/AccountProvider';
 import { useApp } from '../../state/store';
+import { BiliImage } from '../../components/BiliImage';
 import { Icon } from '../../components/ui/Icon';
 import { VideoControls } from './VideoControls';
 import { VideoOverlays } from './VideoOverlays';
@@ -47,10 +48,12 @@ export function VideoSurface({ place }: { place: Placement }) {
         if (!event.repeat) activate();
       }}>
       {active && <div ref={host} className="bili-video-host" />}
+      {player.video?.cover && (!active || !player.hasFrame) && <div className="bili-poster" aria-hidden="true">
+        <BiliImage src={player.video.cover} kind="poster" />
+      </div>}
       {active && player.video && !player.loading && <VideoOverlays />}
       <div className={`bili-feedback ${notice ? 'visible' : ''}`} role="status">{notice}</div>
       {(!active || unavailable || !player.playing) && <div className={`bili-video-overlay ${player.video && active && !unavailable ? 'ready' : ''}`}>
-        {!active && player.video?.cover && <img src={player.video.cover} referrerPolicy="no-referrer" alt="" />}
         {active && busy ? <div className="bili-loading-status" role="status"><span className="bili-loading-track" aria-hidden="true"><span /></span><span>加载中</span></div> : <>
           <button className="bili-play-button" aria-label={!active ? '在此处播放' : unavailable || '播放'} onClick={event => { event.stopPropagation(); stage.current?.focus({ preventScroll: true }); activate(); }}><Icon name={!active ? 'ArrowDownToLine' : 'Play'} size={26} /></button>
           {(unavailable || !active) && <span>{!active ? (place === 'chat' ? '移回聊天' : '移至右侧') : unavailable}</span>}

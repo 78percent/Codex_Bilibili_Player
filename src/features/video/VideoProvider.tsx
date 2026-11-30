@@ -13,7 +13,7 @@ type Playback = { manifest: string; qualities: Quality[]; initialQuality: string
 type VideoContextValue = ReturnType<typeof useVideoExtras> & {
   preferences: PlayerPreferences; updatePreferences: (patch: Partial<PlayerPreferences>) => void;
   next: () => Promise<void>; previous: () => Promise<void>; retryPlayback: () => void; toggleMute: () => void; setRate: (rate: number) => void; getMediaElement: () => HTMLVideoElement;
-  video: VideoInfo | null; loading: boolean; preparing: boolean; error: string; playing: boolean; time: number; duration: number; volume: number; pendingPart: number | null;
+  video: VideoInfo | null; loading: boolean; preparing: boolean; error: string; hasFrame: boolean; playing: boolean; time: number; duration: number; volume: number; pendingPart: number | null;
   qualities: Quality[]; quality: string; placement: Placement; ownerThread: string | null;
   refresh: () => Promise<void>; toggle: () => Promise<void>; seek: (time: number) => void; setVolume: (value: number) => void;
   playSearchVideo: (bvid: string, resume?: { cid?: number; time?: number }) => Promise<void>;
@@ -31,6 +31,7 @@ export function VideoProvider({ children }: { children: ReactNode }) {
   const resumeTime = useRef(0);
   const selectionFailed = useRef(false);
   const [video,setVideo] = useState<VideoInfo | null>(null), [loading,setLoading] = useState(false), [preparing,setPreparing] = useState(false), [error,setError] = useState('');
+  const [hasFrame, setHasFrame] = useState(false);
   const [playing,setPlaying] = useState(false), [time,setTime] = useState(0), [duration,setDuration] = useState(0), [volume,updateVolume] = useState(preferences.volume);
   const [qualities,setQualities] = useState<Quality[]>([]), [quality,updateQuality] = useState(''), [placement,setPlacement] = useState<Placement>('chat');
   const [ownerThread,setOwnerThread] = useState<string | null>(null);
@@ -52,7 +53,7 @@ export function VideoProvider({ children }: { children: ReactNode }) {
     el.dispatchEvent(new Event('bilibili-before-reset'));
     resumeTime.current = 0;
     el.pause(); engine.current?.reset(); engine.current = null;
-    el.removeAttribute('src'); el.load(); el.removeAttribute('poster');
+    el.removeAttribute('src'); el.load(); setHasFrame(false);
     setPreparing(false); setPlaying(false); setTime(0); setQualities([]); updateQuality(''); setPendingPart(null);
   },[]);
   const attach = useCallback(() => {
@@ -84,7 +85,7 @@ export function VideoProvider({ children }: { children: ReactNode }) {
     try {
       const info = await biliRequest<VideoInfo>(operation, restore ? { bvid: restore.bvid, cid: restore.cid } : undefined);
       if (requestId.current !== id || !eligible.current) return;
-      selected.current = info; setVideo(info); setDuration(info.duration); element.current!.poster = info.cover;
+      selected.current = info; setVideo(info); setDuration(info.duration);
       if (restore) {
         resumeTime.current = Math.min(restore.time, Math.max(0, info.duration - 1)); setTime(resumeTime.current);
       }
@@ -97,7 +98,7 @@ export function VideoProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       if (requestId.current === id) {
         selectionFailed.current = true;
-        if (previous) { selected.current = previous; setVideo(previous); setDuration(previous.duration); element.current!.poster = previous.cover; }
+        if (previous) { selected.current = previous; setVideo(previous); setDuration(previous.duration); }
         setError((e as Error).message);
       }
     }
@@ -124,11 +125,13 @@ export function VideoProvider({ children }: { children: ReactNode }) {
   usePlaybackMemory(video, lastUser.current || '', ownerThread, element.current!, resumeTime);
   useEffect(() => {
     const el = element.current!;
+    const frame = () => setHasFrame(el.readyState >= el.HAVE_CURRENT_DATA);
+    el.addEventListener('loadeddata', frame); el.addEventListener('emptied', frame);
     const tick = () => { setTime(el.currentTime || 0); if (Number.isFinite(el.duration)) setDuration(el.duration); };
     const play = () => setPlaying(true), pause = () => setPlaying(false);
     const fail = () => { if (selected.current && el.error) { playbackReady.current = false; setPreparing(false); preparingRef.current = false; setError('视频加载失败，请重新播放'); } };
     el.addEventListener('timeupdate',tick); el.addEventListener('durationchange',tick); el.addEventListener('play',play); el.addEventListener('pause',pause); el.addEventListener('error',fail);
-    return () => { reset(); el.remove(); el.removeEventListener('timeupdate',tick); el.removeEventListener('durationchange',tick); el.removeEventListener('play',play); el.removeEventListener('pause',pause); el.removeEventListener('error',fail); };
+    return () => { el.removeEventListener('loadeddata', frame); el.removeEventListener('emptied', frame); reset(); el.remove(); el.removeEventListener('timeupdate',tick); el.removeEventListener('durationchange',tick); el.removeEventListener('play',play); el.removeEventListener('pause',pause); el.removeEventListener('error',fail); };
   },[reset]);
   async function toggle() {
     const el = element.current!;
@@ -181,7 +184,7 @@ export function VideoProvider({ children }: { children: ReactNode }) {
     try {
       const info = await biliRequest<VideoInfo>('selectVideo', resume?.cid ? { bvid, cid: resume.cid } : bvid);
       if (id !== requestId.current || !eligible.current) throw new Error('选片已取消');
-      selected.current = info; setVideo(info); setDuration(info.duration); element.current!.poster = info.cover;
+      selected.current = info; setVideo(info); setDuration(info.duration);
       resumeTime.current = Math.max(0, Number(resume?.time) || 0);
       setOwnerThread(targetThread); preferred.current = 'chat'; setPlacement('chat');
       if (!existing) {
@@ -211,7 +214,7 @@ export function VideoProvider({ children }: { children: ReactNode }) {
     try {
       const info = await biliRequest<VideoInfo>('selectPart', { bvid: currentVideo.bvid, cid });
       if (id !== requestId.current || !eligible.current) return;
-      selected.current = info; setVideo(info); setDuration(info.duration); element.current!.poster = info.cover;
+      selected.current = info; setVideo(info); setDuration(info.duration);
       setPendingPart(null); setLoading(false);
       // A deliberate part selection starts from zero, without moving the shared player.
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
@@ -249,7 +252,7 @@ export function VideoProvider({ children }: { children: ReactNode }) {
     else if (request.operation === 'selectVideo' && request.bvid) void playSearchVideo(request.bvid,request.resume).catch(() => {});
     else void loadSelection(request.operation, true);
   };
-  return <Context.Provider value={{ video, loading, preparing, error, playing, time, duration, volume, qualities, quality, placement, ownerThread, pendingPart,
+  return <Context.Provider value={{ video, loading, hasFrame, preparing, error, playing, time, duration, volume, qualities, quality, placement, ownerThread, pendingPart,
     ...extras, preferences, updatePreferences, setRate, toggleMute: () => setVolume(element.current!.volume === 0 ? lastAudible.current : 0),
     next: () => loadSelection('nextVideo', true), previous: () => loadSelection('previousVideo', true), retryPlayback,
     getMediaElement: () => element.current!,
